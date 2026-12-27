@@ -9,10 +9,12 @@ public final class Timing {
 	private long now;
 	private long pearlAt = NONE;
 	private long spearAt = NONE;
+	private long clickAt = NONE;
 	private int slot = NONE;
 
 	private int pearlTicks = NONE;
 	private int lungeTicks = NONE;
+	private boolean lungeMissed;
 	private long pearlShownAt;
 	private long lungeShownAt;
 
@@ -31,16 +33,37 @@ public final class Timing {
 			boolean first = slot == NONE;
 			slot = selected;
 			spearAt = isLungeSpear && !first ? now : NONE;
+			clickAt = NONE;
 		}
 	}
 
-	/** First attack click after swapping to the spear. */
+	/** An attack click. The first one after swapping counts as a miss unless {@link #lunge()} follows. */
 	public void attack() {
-		if (spearAt != NONE && now - spearAt <= lungeWindow) {
+		if (!lungePending()) {
+			spearAt = NONE;
+			return;
+		}
+		if (clickAt == NONE) {
 			lungeTicks = (int) (now - spearAt);
+			lungeMissed = true;
+			lungeShownAt = now;
+		}
+		clickAt = now;
+	}
+
+	/** The game accepted a spear attack, so the player lunges now. */
+	public void lunge() {
+		if (lungePending()) {
+			lungeTicks = (int) (now - spearAt);
+			lungeMissed = false;
 			lungeShownAt = now;
 		}
 		spearAt = NONE;
+	}
+
+	/** The window restarts on every click, so spamming until the spear is charged stays one attempt. */
+	private boolean lungePending() {
+		return spearAt != NONE && now - (clickAt == NONE ? spearAt : clickAt) <= lungeWindow;
 	}
 
 	public void pearl() {
@@ -65,8 +88,13 @@ public final class Timing {
 		return showFor > 0 && now - lungeShownAt > showFor ? NONE : lungeTicks;
 	}
 
+	/** True if the lunge result is a click that did not lunge. */
+	public boolean lungeMissed() {
+		return lungeMissed;
+	}
+
 	public void reset() {
-		pearlAt = spearAt = NONE;
+		pearlAt = spearAt = clickAt = NONE;
 		slot = pearlTicks = lungeTicks = NONE;
 	}
 }

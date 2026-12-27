@@ -30,8 +30,9 @@ public final class TickTimerMod implements ClientModInitializer {
 	private static final int YELLOW = 0xFFFFFF55;
 	private static final int RED = 0xFFFF5555;
 
+	private static Timing timing;
+
 	private Config config;
-	private Timing timing;
 	private boolean visible = true;
 
 	@Override
@@ -82,6 +83,20 @@ public final class TickTimerMod implements ClientModInitializer {
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("ticktimer", "overlay"), (graphics, delta) -> draw(graphics));
 	}
 
+	/** Called by the mixin when the game accepts a spear attack. */
+	public static void onSpearAttack() {
+		Player player = Minecraft.getInstance().player;
+		if (timing != null && player != null && canLunge(player)) {
+			timing.lunge();
+		}
+	}
+
+	/** The game's own conditions for Lunge; without them the spear only jabs. */
+	private static boolean canLunge(Player player) {
+		return (player.getFoodData().hasEnoughFood() || player.getAbilities().mayfly)
+				&& !player.isPassenger() && !player.isFallFlying() && !player.isInWater();
+	}
+
 	private void watchSlot(Player player) {
 		if (player == null) {
 			timing.reset();
@@ -107,16 +122,17 @@ public final class TickTimerMod implements ClientModInitializer {
 		int lunge = timing.lungeResult(showFor);
 
 		if (pearl != Timing.NONE) {
-			line(graphics, client.font, "Pearl Catch: ", pearl, GOLD, y - 10);
+			line(graphics, client.font, "Pearl Catch: ", pearl, "", GOLD, y - 10);
 		}
 		if (lunge != Timing.NONE) {
-			int color = lunge <= config.get("lunge_green_ticks") ? GREEN : lunge <= config.get("lunge_yellow_ticks") ? YELLOW : RED;
-			line(graphics, client.font, "Lunge Swap: ", lunge, color, y);
+			boolean missed = timing.lungeMissed();
+			int color = missed ? RED : lunge <= config.get("lunge_green_ticks") ? GREEN : lunge <= config.get("lunge_yellow_ticks") ? YELLOW : RED;
+			line(graphics, client.font, "Lunge Swap: ", lunge, missed ? " (no lunge)" : "", color, y);
 		}
 	}
 
-	private void line(GuiGraphics graphics, Font font, String label, int ticks, int color, int y) {
-		String value = ticks + (ticks == 1 ? " tick" : " ticks");
+	private void line(GuiGraphics graphics, Font font, String label, int ticks, String suffix, int color, int y) {
+		String value = ticks + (ticks == 1 ? " tick" : " ticks") + suffix;
 		int x = (graphics.guiWidth() - font.width(label + value)) / 2 + config.get("offset_x");
 		graphics.drawString(font, label, x, y, WHITE);
 		graphics.drawString(font, value, x + font.width(label), y, color);

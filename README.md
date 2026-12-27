@@ -3,8 +3,10 @@
 Client-side and display only: it shows timings and never presses, delays or changes an input.
 
 - **Pearl Catch**: ticks from throwing an ender pearl to using a wind charge.
-- **Lunge Swap**: ticks from switching to a spear with Lunge to your first attack click. 0 = same tick.
-  Green 0, yellow 1, red 2+.
+- **Lunge Swap**: ticks from switching to a spear with Lunge to the moment you actually lunge. 0 = same tick.
+  Green 0, yellow 1, red 2+. If your first click was too late to lunge it shows that click in red, for example
+  `1 tick (no lunge)`, until a later click does lunge.
+  Jabs that cannot lunge (too hungry, in water, riding, gliding) also count as no lunge.
 
 ## Build the jar (once)
 
